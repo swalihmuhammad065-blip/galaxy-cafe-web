@@ -44,15 +44,15 @@ export default function MenuApp() {
     if (!cartLines.length || placing) return;
     setPlacing(true);
     try {
-      const fresh = await getData("items"); const freshItems = Array.isArray(fresh) ? fresh : []; setItems(freshItems);
+      const fresh = await getData("items", { force: true }); const freshItems = Array.isArray(fresh) ? fresh : []; setItems(freshItems);
       const nextCart = { ...cart }; let changed = false;
       for (const [key, qty] of Object.entries(nextCart)) { const it = freshItems.find((i) => itemKey(i) === key); const available = it ? itemStock(it) : 0; if (!it || qty > available) { changed = true; if (it && available > 0) nextCart[key] = available; else delete nextCart[key]; } }
       if (changed) { setCart(nextCart); toast("Stock changed. Please review your bag.", "error"); return; }
-      const lines = Object.entries(nextCart).map(([key, quantity]) => { const it = freshItems.find((i) => itemKey(i) === key); return { item_id: itemId(it) || key, product_id: itemId(it) || key, name: itemName(it), product_name: itemName(it), price: itemPrice(it), quantity }; });
-      const orderTotal = lines.reduce((s, l) => s + l.price * l.quantity, 0);
-      const generatedId = `GC-${Date.now()}-${Math.random().toString(36).slice(2, 8).toUpperCase()}`;
-      const result = await postData({ action: "addOrder", order_id: generatedId, items: lines, total: orderTotal, total_amount: orderTotal });
-      const confirmedId = result.order_id ?? result.orderId ?? result.id ?? generatedId;
+      const lines = Object.entries(nextCart).map(([key, quantity]) => { const it = freshItems.find((i) => itemKey(i) === key); return { item_id: itemId(it) || key, qty: quantity }; });
+      const result = await postData({ action: "createOrder", items: lines });
+      if (result.success !== true) throw new Error(result.message || "The server did not confirm that the order was saved.");
+      const confirmedId = result.order_id ?? result.orderId ?? result.id;
+      if (confirmedId == null || confirmedId === "") throw new Error("The server returned no order ID. Please check the Admin Dashboard before retrying.");
       setCart({}); setCartOpen(false); setOrderConfirmation(String(confirmedId)); loadMenu().catch(() => {});
     } catch (e) { toast(`Could not place order: ${e.message}`, "error"); } finally { setPlacing(false); }
   }

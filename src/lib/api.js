@@ -1,4 +1,3 @@
-﻿export const API_URL = "https://script.google.com/macros/s/AKfycbx-sx4wnrleUBSFJcWq0zUeDtOn1xhDwS4njP_EO116g_nno7UoewmpyKmY6PUUmlSt/exec";
 
 const MENU_CACHE_TTL = 30_000;
 const menuCache = { value: null, expiresAt: 0, pending: null };
@@ -84,9 +83,10 @@ export async function getData(type, { force = false } = {}) {
     if (menuCache.pending) return menuCache.pending;
   }
   const request = (async () => {
-    const res = await fetch(`${API_URL}?type=${encodeURIComponent(type)}`, { method: "GET", cache: "no-store" });
-    if (!res.ok) throw new Error(`Request failed (${res.status})`);
-    const data = await res.json();
+    const endpoint = isMenu ? "/api/public/data" : "/api/admin/proxy";
+    const res = await fetch(`${endpoint}?type=${encodeURIComponent(type)}`, { method: "GET", cache: "no-store" });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || data.message || `Request failed (${res.status})`);
     return Array.isArray(data) ? data : (data.items || data.orders || data.data || []);
   })();
   if (!isMenu) return request;
@@ -105,10 +105,18 @@ export async function getData(type, { force = false } = {}) {
   }
 }
 
+export async function getAdminData(type) {
+  const res = await fetch(`/api/admin/proxy?type=${encodeURIComponent(type)}`, { method: "GET", cache: "no-store" });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || data.message || `Request failed (${res.status})`);
+  return Array.isArray(data) ? data : (data.items || data.orders || data.data || []);
+}
+
 export async function postData(body) {
-  const res = await fetch(API_URL, {
+  const endpoint = body?.action === "createOrder" ? "/api/public/orders" : "/api/admin/proxy";
+  const res = await fetch(endpoint, {
     method: "POST",
-    headers: { "Content-Type": "text/plain;charset=utf-8" },
+    headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body),
   });
   const raw = await res.text();
