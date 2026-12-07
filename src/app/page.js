@@ -1,16 +1,16 @@
 ﻿"use client";
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
+import CinematicIntro from "@/components/CinematicIntro";
 import {
   getData, postData, rupees, itemKey, itemName, itemPrice, itemStock,
-  categoryKey, imageForItem
+  imageForItem
 } from "@/lib/api";
 
 const MenuCard = memo(function MenuCard({ item, onAdd }) {
   const id = itemKey(item);
   const stock = itemStock(item);
   const name = itemName(item);
-  const tag = categoryKey(item.category || item.name);
   return (
     <article className="card">
       <div className="food-art">
@@ -18,10 +18,9 @@ const MenuCard = memo(function MenuCard({ item, onAdd }) {
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={imageForItem(item)} alt={name} width="900" height="832" loading="lazy" decoding="async" fetchPriority="low" onError={(e) => { e.currentTarget.style.display = "none"; e.currentTarget.nextSibling.style.display = "grid"; }} />
         <div className="fallback" style={{ display: "none" }}>Image unavailable</div>
-        <span className="food-tag">{tag}</span>
       </div>
       <div className="card-body">
-        <div className="card-title"><h3>{name}</h3><span className="price">{rupees(itemPrice(item))}</span></div>
+        <div className="card-title"><h3 data-reveal="menu-item-title">{name}</h3><span className="price">{rupees(itemPrice(item))}</span></div>
         <p>{item.description || "Freshly prepared in our kitchen, just the way you like it."}</p>
         <div className="card-foot"><span className="stock">{stock > 0 ? `${stock} available` : "Sold out"}</span><button className="add" disabled={stock <= 0} onClick={() => onAdd(id)}>Add +</button></div>
       </div>
@@ -39,6 +38,7 @@ export default function Home() {
   const [placing, setPlacing] = useState(false);
   const [orderConfirmation, setOrderConfirmation] = useState("");
   const [notices, setNotices] = useState([]);
+  const [heroAnimationReady, setHeroAnimationReady] = useState(false);
 
   const notify = useCallback((message, error = false) => {
     const id = Date.now() + Math.random();
@@ -61,7 +61,40 @@ export default function Home() {
 
   useEffect(() => { loadMenu(); }, []);
 
-  const shown = items;
+  useEffect(() => {
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (reduceMotion || window.sessionStorage.getItem("galaxy-cafe-intro-seen")) {
+      setHeroAnimationReady(true);
+      return;
+    }
+
+    const startHeroAnimation = () => setHeroAnimationReady(true);
+    window.addEventListener("galaxy-cafe:intro-finished", startHeroAnimation, { once: true });
+    return () => window.removeEventListener("galaxy-cafe:intro-finished", startHeroAnimation);
+  }, []);
+
+  useEffect(() => {
+    const targets = document.querySelectorAll(".homepage-stage [data-reveal]");
+    document.documentElement.classList.add("text-motion-ready");
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches || !("IntersectionObserver" in window)) {
+      targets.forEach((target) => target.classList.add("is-revealed"));
+      return;
+    }
+
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (!entry.isIntersecting) return;
+        entry.target.classList.add("is-revealed");
+        observer.unobserve(entry.target);
+      });
+    }, { threshold: 0.14, rootMargin: "0px 0px -32px 0px" });
+
+    targets.forEach((target) => {
+      if (!target.classList.contains("is-revealed")) observer.observe(target);
+    });
+    return () => observer.disconnect();
+  }, [items]);
+
   const itemsByKey = useMemo(() => new Map(items.map((item) => [itemKey(item), item])), [items]);
 
   const cartLines = useMemo(() => {
@@ -143,28 +176,39 @@ export default function Home() {
 
   return (
     <>
-      <header className="shell topbar">
-        <Link className="brand" href="/" aria-label="Galaxy Cafe home">
-          <span className="brand-mark">&#10022;</span>
-          <span>galaxy cafe<small>fresh from our kitchen</small></span>
-        </Link>
-        <nav className="nav" aria-label="Main navigation">
-          <Link className="nav-link active" href="/">Menu</Link>
-          <Link className="nav-link" href="/admin">Admin</Link>
-          <button className="cart-pill" onClick={() => setCartOpen(true)} aria-label={`Shopping cart, ${count} items`}>
-            <svg aria-hidden="true" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M3 4h2l2.2 11.2a2 2 0 0 0 2 1.6h8.5a2 2 0 0 0 2-1.6L21 8H6"/><circle cx="10" cy="20" r="1"/><circle cx="18" cy="20" r="1"/></svg>
-            <span>{count}</span>
-          </button>
-        </nav>
+      <CinematicIntro />
+      <div className={`homepage-stage${heroAnimationReady ? " hero-entrance-ready" : ""}`}>
+      <header className="topbar">
+        <div className="topbar-inner">
+          <Link className="brand" href="/" aria-label="Galaxy Cafe home">
+            <span className="brand-mark">&#10022;</span>
+            <span>galaxy cafe<small>FRESH FROM OUR KITCHEN</small></span>
+          </Link>
+          <nav className="nav" aria-label="Main navigation">
+            <button className="cart-pill" onClick={() => setCartOpen(true)} aria-label={`Shopping cart, ${count} items`}>
+              <svg aria-hidden="true" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M3 4h2l2.2 11.2a2 2 0 0 0 2 1.6h8.5a2 2 0 0 0 2-1.6L21 8H6"/><circle cx="10" cy="20" r="1"/><circle cx="18" cy="20" r="1"/></svg>
+              <span>{count}</span>
+            </button>
+          </nav>
+        </div>
       </header>
 
       <main className="shell">
         <section className="hero">
           <div className="hero-copy">
-            <span className="eyebrow">Galaxy Café</span>
-            <h1><span>Good food.</span><span className="hero-title-accent">Good mood.</span></h1>
-            <p>Thoughtfully made favorites, fresh from our kitchen. Find something delicious and make today a little better.</p>
-            <button className="cta" onClick={() => document.getElementById("menu-section")?.scrollIntoView({ behavior: "smooth" })}>Explore the menu &nbsp;&darr;</button>
+            <span className="eyebrow hero-subtitle">Galaxy Café</span>
+            <h1 aria-label="Good food. Good mood.">
+              <span className="hero-heading-line" aria-hidden="true">
+                <span className="hero-heading-word" style={{ "--line-delay": "220ms", "--word-delay": "0ms" }}>Good</span>{" "}
+                <span className="hero-heading-word" style={{ "--line-delay": "220ms", "--word-delay": "180ms" }}>food.</span>
+              </span>
+              <span className="hero-heading-line hero-title-accent" aria-hidden="true">
+                <span className="hero-heading-word" style={{ "--line-delay": "940ms", "--word-delay": "0ms" }}>Good</span>{" "}
+                <span className="hero-heading-word" style={{ "--line-delay": "940ms", "--word-delay": "180ms" }}>mood.</span>
+              </span>
+            </h1>
+            <p className="hero-description">Thoughtfully made favorites, fresh from our kitchen. Find something delicious and make today a little better.</p>
+            <button className="cta hero-cta" onClick={() => document.getElementById("menu-section")?.scrollIntoView({ behavior: "smooth" })}>Explore the menu &nbsp;&darr;</button>
           </div>
           <div className="hero-visual" role="img" aria-label="Juicy burger and crispy French fries served together on a dark plate">
             {/* eslint-disable-next-line @next/next/no-img-element -- static responsive WebP avoids adding image client JavaScript. */}
@@ -175,26 +219,27 @@ export default function Home() {
         <section id="menu-section" className="menu-section">
           <div className="section-head">
             <div>
-              <h2>Our Menu</h2>
-              <p>Fresh picks from our kitchen, made just for you.</p>
+              <h2 data-reveal="section-heading">Our Menu</h2>
+              <p data-reveal="section-description">Fresh picks from our kitchen, made just for you.</p>
             </div>
           </div>
-          <div className="filters">
-            <button type="button" className="filter active" aria-pressed="true">All</button>
-          </div>
-
           <div className="grid">
             {loading && <div className="loading" role="status">Loading today&apos;s menu...</div>}
             {!loading && loadError && <div className="empty">We couldn&apos;t load the menu. {loadError}<br /><br />Check that the Apps Script deployment allows access.</div>}
-            {!loading && !loadError && shown.length === 0 && <div className="empty">No menu items in this category yet.</div>}
-            {!loading && !loadError && shown.map((item) => <MenuCard key={itemKey(item)} item={item} onAdd={addToCart} />)}
+            {!loading && !loadError && items.length === 0 && <div className="empty">No menu items available yet.</div>}
+            {!loading && !loadError && items.map((item) => <MenuCard key={itemKey(item)} item={item} onAdd={addToCart} />)}
           </div>
         </section>
       </main>
 
       <footer className="shell footer">
-        <span>&copy; {new Date().getFullYear()} Galaxy Cafe</span>
-        <span>Made fresh. Made with care. &#10022;</span>
+        <nav className="footer-links" aria-label="Footer navigation">
+          <Link className="footer-admin-link" href="/admin/login">LOGIN AS ADMIN</Link>
+        </nav>
+        <div className="footer-meta">
+          <span className="footer-tagline">Made fresh. Made with care. &#10022;</span>
+          <span className="footer-copyright">&copy; {new Date().getFullYear()} Galaxy Cafe</span>
+        </div>
       </footer>
 
       {cartOpen && (
@@ -249,6 +294,7 @@ export default function Home() {
 
       <div className="notice-wrap" aria-live="polite">
         {notices.map((n) => <div key={n.id} className={"notice" + (n.error ? " error" : "")}>{n.message}</div>)}
+      </div>
       </div>
     </>
   );

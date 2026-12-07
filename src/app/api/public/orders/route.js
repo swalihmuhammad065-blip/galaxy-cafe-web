@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
-import { getCafeData, postCafeAction } from "@/lib/remote-cafe-api";
-import { hasSameOrigin } from "@/lib/admin-auth";
+import { postCafeAction, invalidateCafeDataCache } from "@/lib/remote-cafe-api";
+import { hasSameOrigin } from "@/lib/request-security";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -19,6 +19,8 @@ export async function POST(request) {
       return { item_id: id, qty: quantity };
     });
     const result = await postCafeAction({ action: "createOrder", items });
+    invalidateCafeDataCache("items");
+    invalidateCafeDataCache("orders");
     return NextResponse.json(result, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
     const status = error.message === "Invalid item or quantity" ? 400 : 502;

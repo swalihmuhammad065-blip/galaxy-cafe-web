@@ -108,7 +108,12 @@ export async function getData(type, { force = false } = {}) {
 export async function getAdminData(type) {
   const res = await fetch(`/api/admin/proxy?type=${encodeURIComponent(type)}`, { method: "GET", cache: "no-store" });
   const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(data.error || data.message || `Request failed (${res.status})`);
+  if (!res.ok) {
+    const err = new Error(data.error || data.message || `Request failed (${res.status})`);
+    err.status = res.status;
+    if (res.status === 401) err.code = "AUTH_REQUIRED";
+    throw err;
+  }
   return Array.isArray(data) ? data : (data.items || data.orders || data.data || []);
 }
 
@@ -124,7 +129,10 @@ export async function postData(body) {
   try { data = raw ? JSON.parse(raw) : {}; } catch { /* Keep the raw response for useful error reporting. */ }
   if (!res.ok || data.success === false || data.error) {
     console.error("Galaxy Cafe API error response", { status: res.status, body: data && Object.keys(data).length ? data : raw });
-    throw new Error(data.message || data.error || raw || `Request failed (${res.status})`);
+    const err = new Error(data.message || data.error || raw || `Request failed (${res.status})`);
+    err.status = res.status;
+    if (res.status === 401) err.code = "AUTH_REQUIRED";
+    throw err;
   }
   return data;
 }
