@@ -28,7 +28,7 @@ export default function AdminRecoverPage() {
               </div>
               <div>
                 <strong>Owner verification required</strong>
-                <p className="stock">For security, this website does not reset admin passwords by link or email. Recovery is completed only through a local terminal command on the server/PC that runs this project.</p>
+                <p className="stock">For security, this website does not reset admin passwords by link or email. Run the setup command from a trusted terminal. For Vercel, add the generated credentials in Project Settings and redeploy.</p>
               </div>
             </div>
 
@@ -37,15 +37,15 @@ export default function AdminRecoverPage() {
               <ol>
                 <li>Open a terminal on the computer/server where this Galaxy Cafe project is installed.</li>
                 <li>Go to the project folder.</li>
-                <li>Run the owner recovery command:</li>
+                <li>Run the owner recovery command. Use <code>--print-env</code> for Vercel:</li>
               </ol>
               <div className="recovery-command" aria-label="Recovery command">
-                <code>npm.cmd run admin:setup -- --recover</code>
+                <code>npm.cmd run admin:setup -- --recover --print-env</code>
               </div>
               <ol start={4}>
-                <li>When prompted, type <strong>RECOVER</strong> to confirm owner recovery.</li>
-                <li>Enter the new password in the hidden terminal prompt (minimum 12 characters).</li>
-                <li>Sign in again with the new password.</li>
+                <li>When prompted, type <strong>RECOVER</strong> and enter a new password in the hidden terminal prompt (minimum 12 characters).</li>
+                <li>Copy the generated environment variable values into Vercel Project Settings. They contain a password hash, salt, and session secret, never the password.</li>
+                <li>Redeploy, then sign in with the new password.</li>
               </ol>
             </div>
 
@@ -55,7 +55,7 @@ export default function AdminRecoverPage() {
               </div>
               <div>
                 <strong>What happens after recovery</strong>
-                <p className="stock">The new password is saved as a salted secure hash, all previous admin sessions are signed out, and the old password stops working.</p>
+                <p className="stock">After the updated environment variables are deployed, the old password stops working and existing sessions are invalidated.</p>
               </div>
             </div>
 

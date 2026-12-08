@@ -43,6 +43,9 @@ export async function POST(request) {
     return res;
   } catch (error) {
     const message = typeof error?.message === "string" ? error.message : "Unable to change password.";
+    if (error?.code === "ADMIN_ENV_CREDENTIALS_IMMUTABLE") {
+      return NextResponse.json({ error: message }, { status: 409, headers: { "Cache-Control": "no-store" } });
+    }
     const lower = message.toLowerCase();
     const status = lower.includes("incorrect") ? 401
       : lower.includes("required") || lower.includes("at least") || lower.includes("match") || lower.includes("too long") ? 400

@@ -55,7 +55,7 @@ export default function AdminLoginForm({ configured }) {
           </div>
           {!configured && (
             <div className="notice error" style={{ position: "static", marginBottom: 14 }}>
-              Admin password is not configured. Run <code>npm.cmd run admin:setup</code> on the server/PC to set one.
+              Admin authentication is not configured. Run <code>npm.cmd run admin:setup -- --print-env</code> in a trusted terminal, then add the generated values to Vercel Environment Variables and redeploy.
             </div>
           )}
           <form onSubmit={onSubmit} className="item-form" style={{ gridTemplateColumns: "1fr" }}>

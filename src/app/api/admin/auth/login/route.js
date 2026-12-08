@@ -22,7 +22,10 @@ export async function POST(request) {
     if (!result.ok) {
       const configured = (await getAdminAuthStatus()).configured;
       if (!configured) {
-        return NextResponse.json({ error: "Admin password is not configured. Run: npm run admin:setup" }, { status: 503 });
+        const error = process.env.NODE_ENV === "production"
+          ? "Admin authentication is not configured. Add ADMIN_PASSWORD_HASH, ADMIN_PASSWORD_SALT, and ADMIN_SESSION_SECRET in Vercel Environment Variables, then redeploy."
+          : "Admin password is not configured. Run: npm run admin:setup";
+        return NextResponse.json({ error }, { status: 503, headers: { "Cache-Control": "no-store" } });
       }
       return NextResponse.json({ error: "Incorrect password" }, { status: 401 });
     }

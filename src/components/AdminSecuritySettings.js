@@ -64,7 +64,7 @@ export default function AdminSecuritySettings() {
           </div>
           <div>
             <strong>Password protection</strong>
-            <p className="stock">Your admin password is stored as a salted secure hash. Sessions are protected server-side.</p>
+            <p className="stock">Your password is checked against a salted scrypt hash. Sessions use signed, HttpOnly cookies.</p>
           </div>
         </div>
         <div className="security-card">
@@ -73,7 +73,7 @@ export default function AdminSecuritySettings() {
           </div>
           <div>
             <strong>Session control</strong>
-            <p className="stock">Changing the password signs out all active admin sessions for safety.</p>
+            <p className="stock">After new credentials are deployed, all previous admin sessions are invalidated.</p>
           </div>
         </div>
         <div className="security-card">
@@ -82,7 +82,7 @@ export default function AdminSecuritySettings() {
           </div>
           <div>
             <strong>Owner recovery</strong>
-            <p className="stock">Forgot password? Use the secure terminal recovery command from the login page.</p>
+            <p className="stock">For Vercel, password updates must be applied to Environment Variables and redeployed.</p>
           </div>
         </div>
       </div>
@@ -105,7 +105,7 @@ export default function AdminSecuritySettings() {
         <form className="security-form" onSubmit={submit}>
           <div className="security-form-head">
             <h3>Change password</h3>
-            <p className="stock">Enter your current password, then choose a new password (minimum 12 characters).</p>
+            <p className="stock">Vercel credentials are deployment settings and cannot be changed by a running function. Generate new values with the owner recovery command and redeploy.</p>
           </div>
           <label className="security-label">
             <span>Current password</span>
